@@ -56,6 +56,17 @@ Both mechanisms are opt-in conventions — they block honest crawlers but can't 
 - `robots.txt` — crawler opt-out, see above.
 - IcoFont (jsdelivr CDN) for every icon — events and skills.
 
+## Secret Santa game (`santa/`)
+
+A small 16-bit style Christmas platformer at `/santa/`, not linked from the CV. Plain canvas, no libraries, noindexed like everything else.
+
+- `story.js` — every word in the game. Edit the texts here.
+- `game.js` — the game: levels, cutscenes, controls (arrow keys, space, Enter; touch buttons on phones).
+- `sound.js` — sound effects and public-domain carols made in the browser. If `santa/music/sleigh-ride.mp3` exists it plays instead; that folder is git-ignored and never published.
+- `art/make_sprites.py` — draws all characters and writes `sprites.png` + `sprites.js` (needs Pillow).
+- Bump the `?v=` strings in `santa/index.html` **and** the one for `sprites.png` in `game.js` when anything changes.
+- Shortcuts on localhost only: `#chest`, `#final`, `#win`.
+
 ## Local preview
 
 ```bash
