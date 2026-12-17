@@ -5,7 +5,7 @@
 const ST = window.STORY, AT = window.ATLAS, SND = window.SND;
 const cv = document.getElementById('game'), g = cv.getContext('2d', { willReadFrequently: true }), stageEl = document.getElementById('stage'), sayEl = document.getElementById('say');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const sheet = new Image(); sheet.src = 'sprites.png?v=20261217e';
+const sheet = new Image(); sheet.src = 'sprites.png?v=20261217g';
 const R = Math.round, F = Math.floor, PI = Math.PI;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
 const back = t => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
@@ -255,7 +255,12 @@ function* tween(n, f) { for (let i = 1; i <= n; i++) { f(i / n); yield; } }
 function* say(s, o = {}) {
   const w = Math.min(W - 16, 300) - 20, lines = wrap(s, w); sayEl.textContent = s; dlg = { lines, n: 0, len: lines.join('').length, o, age: 0 };
   while (true) { dlg.age++; const go = hit.act || hit.jump || taps.length; if (dlg.n < dlg.len) { dlg.n = go && dlg.age > 4 ? dlg.len : dlg.n + (T % 2 ? 1 : 0.6); if (T % 5 === 0) SND.fx('blip'); } else if (go) { SND.fx('pick'); break; } hit.act = hit.jump = false; taps = []; yield; }
-  hit.act = hit.jump = false; taps = []; dlg = null; yield;
+  hit.act = hit.jump = false; taps = []; dlg = null; // no yield here: the next line must open in the same frame, or the window blinks
+}
+// several lines in one window that keeps its size
+function* talk(list, each) {
+  const rows = Math.max(...list.map(l => wrap(l, Math.min(W - 16, 300) - 20).length));
+  for (let i = 0; i < list.length; i++) { if (each) each(i); yield* say(list[i], { rows }); }
 }
 function* ask(s, opts, sel = 0) {
   const w = Math.min(W - 16, 300) - 20, lines = wrap(s, w); sayEl.textContent = s + ' ' + opts.join(' or '); dlg = { lines, n: 0, len: lines.join('').length, o: {}, opts, sel, age: 0, hits: [] };
@@ -265,7 +270,7 @@ function* ask(s, opts, sel = 0) {
     else {
       if (hit.left || hit.right || hit.down) { dlg.sel = 1 - dlg.sel; SND.fx('move'); }
       for (const [x, y] of taps) dlg.hits.forEach((b, i) => { if (x >= b[0] && x <= b[0] + b[2] && y >= b[1] - 4 && y <= b[1] + b[3] + 4) { dlg.sel = i; go = true; } });
-      if (go) { SND.fx('pick'); const r = dlg.sel; dlg = null; clearHits(); yield; return r; }
+      if (go) { SND.fx('pick'); const r = dlg.sel; dlg = null; clearHits(); return r; }
     }
     clearHits(); yield;
   }
@@ -288,7 +293,7 @@ function* chestScene() {
   flash = 1; scene = 'item'; parts = []; letter = 0; dark = 0; rv = { t: 0, kind: 'off' }; cam.z = 1; SND.fx('fanfare');
   yield* tween(46, t => { rv.t = t; if (T % 4 === 0) sparkle(W * .5, H * .4, 2, true); });
   rv.kind = 'heart'; hearts(W * .4, H * .6, 14, true); yield* wait(50);
-  for (let i = 0; i < ST.chest.length; i++) { if (i === 1) rv.kind = 'love'; yield* say(ST.chest[i]); }
+  yield* talk(ST.chest, i => { if (i === 1) rv.kind = 'love'; });
   flash = 1; scene = 'world'; parts = []; fx1.glow = 0; pl.pack = true; pl.pose = 'cheer'; SND.fx('equip'); sparkle(pl.x, -30, 16); hearts(pl.x, -40, 8);
   cam.z = 1; SND.play('music'); yield* wait(55); pl.pose = null;
   // the gate opens
@@ -299,12 +304,12 @@ function* chestScene() {
 function* nextStage() {
   SND.play(null); yield* irisTo(0, 46); yield* wait(14); stage2(); irisR = 0;
   scene = 'card'; yield* wait(120); scene = 'world'; yield* irisTo(1, 46); irisR = -1;
-  for (const s of ST.intro2) yield* say(s);
+  yield* talk(ST.intro2);
 }
 function* irisTo(open, n) { const m = Math.hypot(W, H); irisAt = () => [pl.x - camNow(), GY - 24]; yield* tween(n, t => { irisR = m * (open ? ease(t) : 1 - ease(t)); }); if (!open) irisR = 0; }
 const camNow = () => cam.over != null ? cam.over : camX();
 
-function* drumroll(s, n) { near = s; SND.play(null); portrait = null; yield* tween(16, t => { dark = t * .78; }); SND.fx('drum'); yield* tween(n, t => { s.hop = calm ? 0 : Math.sin(T * 1.2) * .8; }); s.hop = 0; }
+function* drumroll(s, n) { near = s; SND.play(null); portrait = null; yield* tween(16, t => { dark = lerp(.5, .78, t); }); /* .5 = as dark as behind the question */ SND.fx('drum'); yield* tween(n, t => { s.hop = calm ? 0 : Math.sin(T * 1.2) * .8; }); s.hop = 0; }
 function* pickSanta(s) {
   yield* land(); const sd = s.x >= pl.x ? 1 : -1; yield* walkTo(s.x - 34 * sd); pl.dir = sd; near = s; const me = ST.people[s.id];
   if (s.tried) { portrait = s.id; yield* say(ST.already.replace('{name}', me.name)); portrait = null; return; }
@@ -326,7 +331,7 @@ function* miriScene(s) {
   for (let i = 0; i < 3; i++) { rv.stamps.push({ s: ST.miri.stamps[i], t: 0 }); SND.fx(i < 2 ? 'stamp' : 'buzz'); if (i === 2) SND.fx('stamp'); shake = calm ? 0 : 3 + i; const st = rv.stamps[i]; yield* tween(12, t => { st.t = t; }); shake = 0; yield* wait(26 + i * 18); }
   flash = .8; scene = 'world'; s.pose = 'shrug'; yield* wait(26);
   SND.fx('snow'); const x = pl.x; yield* tween(34, t => { for (let i = 0; i < 4; i++) P(x + (Math.random() - .5) * 30, -130 + Math.random() * 40, 0, 4, 24, '#fff', { s: 3 }); if (t > .6) pl.snowman = 1; }); SND.fx('stamp'); shake = calm ? 0 : 2; yield* wait(8); shake = 0; yield* wait(40);
-  SND.fx('sad'); yield* wait(40); portrait = 'miri'; for (const l of ST.miri.after) { if (l === ST.miri.after[ST.miri.after.length - 1]) s.tried = true; yield* say(l); } portrait = null;
+  SND.fx('sad'); yield* wait(40); portrait = 'miri'; yield* talk(ST.miri.after, i => { if (i === ST.miri.after.length - 1) s.tried = true; }); portrait = null;
   pl.snowman = 0; SND.fx('pop'); for (let i = 0; i < 30; i++) P(pl.x + (Math.random() - .5) * 24, -10 - Math.random() * 34, (Math.random() - .5) * 3, -1 - Math.random() * 2, 40, '#fff', { gr: .12, s: 2 + i % 2 });
   s.tried = true; s.pose = 'cheer'; hearts(s.x, -50, 10); SND.fx('fanfare'); toast = { s: ST.miri.trophy, t: 300, trophy: true }; yield* wait(80); s.pose = 'idle'; SND.play('music');
 }
@@ -445,7 +450,7 @@ function world() {
   if (toast && !dlg) { if (toast.trophy) { const w = Math.min(W - 12, 190), x = (W - w) / 2; panel(x, 30, w, 34); box(x + 12, 38, 12, 8, '#ffd65a'); box(x + 10, 39, 16, 4, '#ffd65a'); box(x + 16, 46, 4, 5, '#c88a20'); box(x + 12, 51, 12, 3, '#ffd65a'); text('ACHIEVEMENT UNLOCKED', x + 34, 37, '#ffd65a'); text(toast.s, x + 34, 49); } else { const l = wrap(toast.s, Math.min(W - 40, 210)), w = Math.max(...l.map(s => tw(s))) + 20; panel((W - w) / 2, 30, w, l.length * 11 + 12); l.forEach((s, i) => text(s, W / 2, 37 + i * 11, '#fff', { c: 1 })); } }
 }
 function dialog() {
-  if (!dlg) return; const w = Math.min(W - 16, 300), rows = Math.max(2, dlg.lines.length), h = rows * 11 + (dlg.opts ? 32 : 18), x = R((W - w) / 2), y = H - h - 6 - (H > 240 ? 8 : 0);
+  if (!dlg) return; const w = Math.min(W - 16, 300), rows = Math.max(2, dlg.lines.length, dlg.o.rows || 0), h = rows * 11 + (dlg.opts ? 32 : 18), x = R((W - w) / 2), y = H - h - 6 - (H > 240 ? 8 : 0);
   if (portrait) { g.globalAlpha = .5; box(0, 0, W, H, '#0a0620'); g.globalAlpha = 1; const s = santas.find(q => q.id === portrait), k = s && (s.pose === 'cheer' || (dlg.lines && s.tried)) ? '_happy' : T % 170 < 8 ? '_blink' : '_bust'; spr(portrait + k, W / 2, y + 2); }
   panel(x, y, w, h); let n = F(dlg.n); dlg.lines.forEach((l, i) => { text(l.slice(0, Math.max(0, n)), x + 10, y + 9 + i * 11); n -= l.length; });
   if (dlg.n >= dlg.len) {
