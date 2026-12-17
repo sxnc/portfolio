@@ -62,7 +62,7 @@ A small 16-bit style Christmas platformer at `/santa/`, not linked from the CV. 
 
 - `story.js` — every word in the game. Edit the texts here.
 - `game.js` — the game: levels, cutscenes, controls (arrow keys, space, Enter; touch buttons on phones).
-- `sound.js` — sound effects and public-domain carols made in the browser. If `santa/music/sleigh-ride.mp3` exists it plays instead; that folder is git-ignored and never published.
+- `sound.js` — sound effects and the music, all made in the browser. The tune, "Trot Through the Snow", was written for this game: melody and chords in `PART`, the order of the parts in `FORM`.
 - `art/make_sprites.py` — draws all characters and writes `sprites.png` + `sprites.js` (needs Pillow).
 - Bump the `?v=` strings in `santa/index.html` **and** the one for `sprites.png` in `game.js` when anything changes.
 - Shortcuts on localhost only: `#chest`, `#final`, `#win`.

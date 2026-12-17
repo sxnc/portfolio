@@ -5,7 +5,7 @@
 const ST = window.STORY, AT = window.ATLAS, SND = window.SND;
 const cv = document.getElementById('game'), g = cv.getContext('2d', { willReadFrequently: true }), stageEl = document.getElementById('stage'), sayEl = document.getElementById('say');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const sheet = new Image(); sheet.src = 'sprites.png?v=20261217d';
+const sheet = new Image(); sheet.src = 'sprites.png?v=20261217e';
 const R = Math.round, F = Math.floor, PI = Math.PI;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
 const back = t => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
@@ -237,13 +237,13 @@ function stage1() {
   fx1 = { chest: 0, glow: 0, gate: 0, gshake: false };
   solids = [['gift', 226, -58], ['ginger', 206, -58], ['ginger', 246, -58], ['chim', 330, -26], ['chim', 440, -38], ['ginger', 520, -58], ['ginger', 540, -58], ['gift', 560, -58], ['ginger', 580, -58], ['chim', 690, -30], ['gift', 776, -58], ['gift', 820, -58]].map(([k, x, y]) => ({ k, x, y, w: k === 'chim' ? 36 : 20, h: k === 'chim' ? -y : 20, b: 0, used: false }));
   cookies = [[150, -14], [170, -14], [348, -62], [458, -76], [530, -78], [550, -78], [570, -78], [590, -78], [640, -14], [660, -14], [708, -66], [860, -14], [880, -14]].map(([x, y]) => ({ x, y, got: false }));
-  SND.play('jingle');
+  SND.play('music');
 }
 function stage2() {
   stage = 2; scene = 'world'; solids = []; cookies = []; parts = []; card = 0; near = null;
   santas = ST.lineup.map((id, i) => ({ id, x: 210 + i * 82, tried: false, pose: 'idle', t: i * 23, hop: 0 })); L = 210 + santas.length * 82 + 150;
   Object.assign(pl, { x: 40, y: 0, vx: 0, vy: 0, dir: 1, pose: null, pack: true, snowman: 0, hold: null, ground: true });
-  SND.play('halls');
+  SND.play('music');
 }
 const camX = () => clamp(pl.x - W * .42, 0, Math.max(0, L - W));
 const run = s => { script = s; dlg = null; };
@@ -290,7 +290,7 @@ function* chestScene() {
   rv.kind = 'heart'; hearts(W * .4, H * .6, 14, true); yield* wait(50);
   for (let i = 0; i < ST.chest.length; i++) { if (i === 1) rv.kind = 'love'; yield* say(ST.chest[i]); }
   flash = 1; scene = 'world'; parts = []; fx1.glow = 0; pl.pack = true; pl.pose = 'cheer'; SND.fx('equip'); sparkle(pl.x, -30, 16); hearts(pl.x, -40, 8);
-  cam.z = 1; SND.play('jingle'); yield* wait(55); pl.pose = null;
+  cam.z = 1; SND.play('music'); yield* wait(55); pl.pose = null;
   // the gate opens
   const from = camX(), to = clamp(GATE - W * .55, 0, L - W); yield* tween(50, t => { cam.over = lerp(from, to, ease(t)); });
   SND.fx('unlock'); sparkle(GATE, -30, 14); fx1.gate = .001; yield* wait(26); fx1.gshake = true; SND.fx('gate'); yield* tween(56, t => { fx1.gate = .001 + t * .999; shake = calm ? 0 : 1; }); fx1.gshake = false; shake = 0;
@@ -315,11 +315,11 @@ function* pickSanta(s) {
   guesses++; yield* drumroll(s, isM ? 60 : 84);
   if (isM) { yield* miriScene(s); return; }
   SND.fx('buzz'); s.pose = 'shrug'; shake = calm ? 0 : 3; yield* wait(16); shake = 0; s.cross = true; yield* wait(44); s.cross = false; dark = 0; portrait = s.id;
-  yield* say(me.wrong); portrait = null; s.tried = true; s.pose = 'idle'; SND.play('halls');
+  yield* say(me.wrong); portrait = null; s.tried = true; s.pose = 'idle'; SND.play('music');
 }
 function* miriScene(s) {
   // the original reveal plays on the MiniToo... and then it crashes
-  flash = 1; dark = 0; scene = 'reveal'; parts = []; rv = { t: 0, kind: 'show', stamps: [] }; SND.play('wish');
+  flash = 1; dark = 0; scene = 'reveal'; parts = []; rv = { t: 0, kind: 'show', stamps: [] }; SND.play('music');
   yield* tween(190, t => { rv.t = t; if (t > .55 && T % 5 === 0) confetti(5); });
   SND.play(null); SND.fx('scratch'); rv.kind = 'glitch'; parts = []; yield* wait(44);
   rv.kind = 'nope';
@@ -328,20 +328,20 @@ function* miriScene(s) {
   SND.fx('snow'); const x = pl.x; yield* tween(34, t => { for (let i = 0; i < 4; i++) P(x + (Math.random() - .5) * 30, -130 + Math.random() * 40, 0, 4, 24, '#fff', { s: 3 }); if (t > .6) pl.snowman = 1; }); SND.fx('stamp'); shake = calm ? 0 : 2; yield* wait(8); shake = 0; yield* wait(40);
   SND.fx('sad'); yield* wait(40); portrait = 'miri'; for (const l of ST.miri.after) { if (l === ST.miri.after[ST.miri.after.length - 1]) s.tried = true; yield* say(l); } portrait = null;
   pl.snowman = 0; SND.fx('pop'); for (let i = 0; i < 30; i++) P(pl.x + (Math.random() - .5) * 24, -10 - Math.random() * 34, (Math.random() - .5) * 3, -1 - Math.random() * 2, 40, '#fff', { gr: .12, s: 2 + i % 2 });
-  s.tried = true; s.pose = 'cheer'; hearts(s.x, -50, 10); SND.fx('fanfare'); toast = { s: ST.miri.trophy, t: 300, trophy: true }; yield* wait(80); s.pose = 'idle'; SND.play('halls');
+  s.tried = true; s.pose = 'cheer'; hearts(s.x, -50, 10); SND.fx('fanfare'); toast = { s: ST.miri.trophy, t: 300, trophy: true }; yield* wait(80); s.pose = 'idle'; SND.play('music');
 }
 function* winScene(s) {
   guesses++; yield* drumroll(s, 100); yield* wait(22);
   flash = 1; dark = 0; scene = 'win'; parts = []; winS = { t: 0, msg: -1, n: 0, end: 0 }; SND.fx('fanfare'); confetti(90);
   yield* tween(70, t => { winS.t = t; if (T % 22 === 0) firework(W * (.15 + Math.random() * .7), H * (.1 + Math.random() * .3)); }); for (const q of [-1, 1]) hearts(W / 2 + q * Math.min(W / 2 - 16, 84), H * .7, 12, true);
-  yield* wait(40); SND.play('wish'); clearHits();
+  yield* wait(40); SND.play('finale'); clearHits();
   for (let i = 0; i < ST.thanks.length; i++) { winS.msg = i; winS.n = 0; sayEl.textContent = ST.thanks[i]; SND.fx('cookie'); for (let k = 0; k < 230; k++) { winS.n++; party(); if (k > 12 && (hit.act || hit.jump || taps.length)) break; clearHits(); yield; } clearHits(); yield; }
   winS.end = 1; sayEl.textContent = 'You win! The end. Press Enter to play again.'; winS.n = 0;
   while (true) { winS.n++; party(); if (winS.n > 40 && (hit.act || hit.jump || taps.length)) break; clearHits(); yield; }
   clearHits(); SND.play(null); flash = 1; stage1(); title();
 }
 const party = () => { if (T % 9 === 0) confetti(3); if (T % 70 === 0) firework(W * (.1 + Math.random() * .8), H * (.06 + Math.random() * .3)); if (T % 24 === 0) hearts(W / 2 + (T % 48 < 24 ? -1 : 1) * Math.min(W / 2 - 12, 72 + Math.random() * 70), H * .78, 2, true); };
-function title() { scene = 'title'; parts = []; Object.assign(pl, { x: 40 }); SND.play('jingle'); script = null; clearHits(); }
+function title() { scene = 'title'; parts = []; Object.assign(pl, { x: 40 }); SND.play('title'); script = null; clearHits(); }
 
 /* ---------- update ---------- */
 function physics(free) {
